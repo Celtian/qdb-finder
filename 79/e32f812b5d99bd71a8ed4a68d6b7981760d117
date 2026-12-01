@@ -1,0 +1,37 @@
+projects/electron/src/app/features/stadium-detail/stadium-detail.html
+  s_8c62f2fff97d66::t_27805963ce124a 72
+projects/electron/src/app/features/team-detail/team-detail.html
+  s_8c62f2fff97d66::t_27805963ce124a 36-38
+projects/electron/src/app/core/database-filter/database-filter.spec.ts
+  s_8c62f2fff97d66::t_619f8932e40569 44,61
+projects/electron/src/app/core/app-navigation-trigger/app-navigation-trigger.css
+  s_8c62f2fff97d66::t_4da750fb996c27 6
+projects/electron/src/app/core/database-filter/database-filter.ts
+  s_8c62f2fff97d66::t_4da750fb996c27 1,17,34,37
+package.json
+  s_8c62f2fff97d66::t_52ee75c3bf5aee 72-81,83,89,92,96-103,105-107,110-115,117-119,121-124,127,129-131,133-136,138-141
+  s_8c62f2fff97d66::t_cb7eb6ba9a8dd4 126
+  s_8c62f2fff97d66::t_27805963ce124a 109
+projects/electron/src/app/features/referee-detail/referee-detail.html
+  s_8c62f2fff97d66::t_27805963ce124a 34,59-61
+.github/workflows/main.yml
+  s_8c62f2fff97d66::t_68921a4f998ba4 34,94
+.github/workflows/pull-request.yml
+  s_8c62f2fff97d66::t_68921a4f998ba4 23,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "79e32f812b5d99bd71a8ed4a68d6b7981760d117",
+  "prompts": {},
+  "sessions": {
+    "s_8c62f2fff97d66": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2319f-8e39-7e31-8caa-70e75264aa36",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Celtian <dominik.hladik@seznam.cz>"
+    }
+  }
+}

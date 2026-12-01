@@ -1,0 +1,16 @@
+CHANGELOG.md
+  h_aa1f579535d063 7-13,16-17,19
+package.json
+  h_aa1f579535d063 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4557d8fbdeeb99d58dd393e7136cf1f801c8defc",
+  "prompts": {},
+  "humans": {
+    "h_aa1f579535d063": {
+      "author": "Celtian <dominik.hladik@seznam.cz>"
+    }
+  }
+}

@@ -33,8 +33,9 @@
   <div class="mb-6 grid grid-cols-4 gap-3 max-tablet:grid-cols-2" data-metric-grid>
     @for (metric of metrics; track metric.label) {
       <div>
-        <span>{{ metric.label }}</span
-        ><strong [class]="metric.className">{{ metric.value ?? '—' }}</strong>
+        <span>{{ metric.label }}</span><strong [class]="metric.className">{{
+          metric.value ?? '—'
+        }}</strong>
       </div>
     }
     <div>

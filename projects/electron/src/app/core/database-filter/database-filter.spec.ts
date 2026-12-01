@@ -41,7 +41,7 @@ describe('DatabaseFilter', () => {
   it('shows an explicit All databases default and emits a selected subset', async () => {
     const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
     const emitted: string[][] = [];
-    fixture.componentInstance.selectedChange.subscribe((value) => emitted.push(value));
+    fixture.componentInstance.selected.subscribe((value) => emitted.push(value));
 
     expect(await select.getValueText()).toBe('All databases');
     await select.open();
@@ -58,7 +58,7 @@ describe('DatabaseFilter', () => {
     await fixture.whenStable();
     const select = await TestbedHarnessEnvironment.loader(fixture).getHarness(MatSelectHarness);
     const emitted: string[][] = [];
-    fixture.componentInstance.selectedChange.subscribe((value) => emitted.push(value));
+    fixture.componentInstance.selected.subscribe((value) => emitted.push(value));
 
     expect(await select.getValueText()).toBe('Custom database');
     await select.open();

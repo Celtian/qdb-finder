@@ -65,171 +65,116 @@ const compareText = (left: string, right: string): number => {
   return 0;
 };
 
-const compareValue = (
-  left: string | number | null,
-  right: string | number | null,
-  direction: SortDirection,
-): number => {
-  if (left === right) return 0;
-  if (left === null) return direction === 'asc' ? -1 : 1;
-  if (right === null) return direction === 'asc' ? 1 : -1;
-  let compared: number;
+type SortValue = string | number | null;
+
+interface RegistryRow {
+  databaseId: string;
+  key: string;
+  name: string;
+}
+
+const compareNonNullValues = (left: string | number, right: string | number): number => {
   if (typeof left === 'string' && typeof right === 'string') {
-    const normalizedLeft = left.toLocaleLowerCase('en');
-    const normalizedRight = right.toLocaleLowerCase('en');
-    compared = normalizedLeft === normalizedRight ? 0 : normalizedLeft < normalizedRight ? -1 : 1;
-  } else compared = left < right ? -1 : 1;
-  return direction === 'asc' ? compared : -compared;
+    left = left.toLocaleLowerCase('en');
+    right = right.toLocaleLowerCase('en');
+  }
+  if (left === right) return 0;
+  return left < right ? -1 : 1;
 };
 
-const compareRows = <Row extends { databaseId: string; key: string; name: string }>(
-  left: Row,
-  right: Row,
-  leftValue: string | number | null,
-  rightValue: string | number | null,
+const compareValue = (left: SortValue, right: SortValue): number => {
+  if (left === right) return 0;
+  if (left === null) return -1;
+  if (right === null) return 1;
+  return compareNonNullValues(left, right);
+};
+
+const createComparator = <Row extends RegistryRow>(
   direction: SortDirection,
-): number =>
-  compareValue(leftValue, rightValue, direction) ||
-  compareText(left.name, right.name) ||
-  compareText(
-    left.key.slice(left.databaseId.length + 1),
-    right.key.slice(right.databaseId.length + 1),
-  ) ||
-  compareText(left.databaseId, right.databaseId);
+  value: (row: Row) => SortValue,
+): ((left: Row, right: Row) => number) => {
+  const multiplier = direction === 'asc' ? 1 : -1;
+  return (left, right) =>
+    multiplier * compareValue(value(left), value(right)) ||
+    compareText(left.name, right.name) ||
+    compareText(
+      left.key.slice(left.databaseId.length + 1),
+      right.key.slice(right.databaseId.length + 1),
+    ) ||
+    compareText(left.databaseId, right.databaseId);
+};
 
-const playerComparator =
-  (request: SearchRequest) =>
-  (left: PlayerSearchRow, right: PlayerSearchRow): number => {
-    const value = (row: PlayerSearchRow): string | number | null => {
-      switch (request.sort) {
-        case 'name':
-          return row.name;
-        case 'version':
-          return row.version;
-        case 'birthDate':
-          return row.birthDate;
-        case 'contractValidUntil':
-          return row.contractValidUntil;
-        case 'age':
-          return row.age;
-        case 'height':
-          return row.height;
-        case 'weight':
-          return row.weight;
-        case 'preferredFoot':
-          return row.preferredFoot;
-        case 'overall':
-          return row.overall;
-        case 'potential':
-          return row.potential;
-        case 'bestRating':
-          return row.bestRating;
-      }
-    };
-    return compareRows(left, right, value(left), value(right), request.direction);
-  };
+const playerSortFields = {
+  name: 'name',
+  version: 'version',
+  birthDate: 'birthDate',
+  contractValidUntil: 'contractValidUntil',
+  age: 'age',
+  height: 'height',
+  weight: 'weight',
+  preferredFoot: 'preferredFoot',
+  overall: 'overall',
+  potential: 'potential',
+  bestRating: 'bestRating',
+} satisfies Record<SearchRequest['sort'], keyof PlayerSearchRow>;
 
-const teamComparator =
-  (request: TeamSearchRequest) =>
-  (left: TeamEditionRow, right: TeamEditionRow): number => {
-    const value = (row: TeamEditionRow): string | number | null => {
-      switch (request.sort) {
-        case 'name':
-          return row.name;
-        case 'version':
-          return row.version;
-        case 'league':
-          return row.leagueName;
-        case 'squadSize':
-          return row.squadSize;
-        case 'overall':
-          return row.overall;
-        case 'attack':
-          return row.attack;
-        case 'midfield':
-          return row.midfield;
-        case 'defence':
-          return row.defence;
-        case 'domesticPrestige':
-          return row.domesticPrestige;
-        case 'internationalPrestige':
-          return row.internationalPrestige;
-        case 'budget':
-          return row.budget;
-      }
-    };
-    return compareRows(left, right, value(left), value(right), request.direction);
-  };
+const teamSortFields = {
+  name: 'name',
+  version: 'version',
+  league: 'leagueName',
+  squadSize: 'squadSize',
+  overall: 'overall',
+  attack: 'attack',
+  midfield: 'midfield',
+  defence: 'defence',
+  domesticPrestige: 'domesticPrestige',
+  internationalPrestige: 'internationalPrestige',
+  budget: 'budget',
+} satisfies Record<TeamSearchRequest['sort'], keyof TeamEditionRow>;
 
-const leagueComparator =
-  (request: LeagueSearchRequest) =>
-  (left: LeagueEditionRow, right: LeagueEditionRow): number => {
-    const value = (row: LeagueEditionRow): string | number | null => {
-      switch (request.sort) {
-        case 'name':
-          return row.name;
-        case 'version':
-          return row.version;
-        case 'country':
-          return row.countryName;
-        case 'level':
-          return row.level;
-        case 'teamCount':
-          return row.teamCount;
-        case 'playerCount':
-          return row.playerCount;
-      }
-    };
-    return compareRows(left, right, value(left), value(right), request.direction);
-  };
+const leagueSortFields = {
+  name: 'name',
+  version: 'version',
+  country: 'countryName',
+  level: 'level',
+  teamCount: 'teamCount',
+  playerCount: 'playerCount',
+} satisfies Record<LeagueSearchRequest['sort'], keyof LeagueEditionRow>;
 
-const refereeComparator =
-  (request: RefereeSearchRequest) =>
-  (left: RefereeEditionRow, right: RefereeEditionRow): number => {
-    const value = (row: RefereeEditionRow): string | number | null => {
-      switch (request.sort) {
-        case 'name':
-          return row.name;
-        case 'version':
-          return row.version;
-        case 'nationality':
-          return row.nationalityName;
-        case 'birthDate':
-          return row.birthDate;
-        case 'age':
-          return row.age;
-        case 'height':
-          return row.height;
-        case 'weight':
-          return row.weight;
-        case 'leagueCount':
-          return row.leagueCount;
-      }
-    };
-    return compareRows(left, right, value(left), value(right), request.direction);
-  };
+const refereeSortFields = {
+  name: 'name',
+  version: 'version',
+  nationality: 'nationalityName',
+  birthDate: 'birthDate',
+  age: 'age',
+  height: 'height',
+  weight: 'weight',
+  leagueCount: 'leagueCount',
+} satisfies Record<RefereeSearchRequest['sort'], keyof RefereeEditionRow>;
 
-const stadiumComparator =
-  (request: StadiumSearchRequest) =>
-  (left: StadiumEditionRow, right: StadiumEditionRow): number => {
-    const value = (row: StadiumEditionRow): string | number | null => {
-      switch (request.sort) {
-        case 'name':
-          return row.name;
-        case 'version':
-          return row.version;
-        case 'country':
-          return row.countryName;
-        case 'capacity':
-          return row.capacity;
-        case 'yearBuilt':
-          return row.yearBuilt;
-        case 'teamCount':
-          return row.teamCount;
-      }
-    };
-    return compareRows(left, right, value(left), value(right), request.direction);
-  };
+const stadiumSortFields = {
+  name: 'name',
+  version: 'version',
+  country: 'countryName',
+  capacity: 'capacity',
+  yearBuilt: 'yearBuilt',
+  teamCount: 'teamCount',
+} satisfies Record<StadiumSearchRequest['sort'], keyof StadiumEditionRow>;
+
+const mergeSuggestions = <Option extends FilterSuggestion>(
+  options: Option[],
+  limit: number,
+): Option[] => {
+  const merged = new Map<string, Option>();
+  for (const option of options) {
+    const current = merged.get(option.key);
+    if (current) current.count += option.count;
+    else merged.set(option.key, { ...option });
+  }
+  return [...merged.values()]
+    .sort((left, right) => right.count - left.count || compareText(left.label, right.label))
+    .slice(0, limit);
+};
 
 export class DatabaseRegistry {
   private readonly databases = new Map<string, PlayerDatabase>();
@@ -269,7 +214,10 @@ export class DatabaseRegistry {
         request.teamEdition?.databaseId ?? request.leagueEdition?.databaseId,
       ),
       (database, pageRequest) => database.search(pageRequest),
-      playerComparator(request),
+      createComparator<PlayerSearchRow>(
+        request.direction,
+        (row) => row[playerSortFields[request.sort]],
+      ),
     );
   }
 
@@ -286,7 +234,10 @@ export class DatabaseRegistry {
       request,
       this.select(request.databaseIds, contextId),
       (database, pageRequest) => database.searchTeams(pageRequest),
-      teamComparator(request),
+      createComparator<TeamEditionRow>(
+        request.direction,
+        (row) => row[teamSortFields[request.sort]],
+      ),
     );
   }
 
@@ -299,7 +250,10 @@ export class DatabaseRegistry {
       request,
       this.select(request.databaseIds, request.refereeEdition?.databaseId),
       (database, pageRequest) => database.searchLeagues(pageRequest),
-      leagueComparator(request),
+      createComparator<LeagueEditionRow>(
+        request.direction,
+        (row) => row[leagueSortFields[request.sort]],
+      ),
     );
   }
 
@@ -312,7 +266,10 @@ export class DatabaseRegistry {
       request,
       this.select(request.databaseIds, request.leagueEdition?.databaseId),
       (database, pageRequest) => database.searchReferees(pageRequest),
-      refereeComparator(request),
+      createComparator<RefereeEditionRow>(
+        request.direction,
+        (row) => row[refereeSortFields[request.sort]],
+      ),
     );
   }
 
@@ -325,7 +282,10 @@ export class DatabaseRegistry {
       request,
       this.select(request.databaseIds, request.teamEdition?.databaseId),
       (database, pageRequest) => database.searchStadiums(pageRequest),
-      stadiumComparator(request),
+      createComparator<StadiumEditionRow>(
+        request.direction,
+        (row) => row[stadiumSortFields[request.sort]],
+      ),
     );
   }
 
@@ -334,31 +294,21 @@ export class DatabaseRegistry {
   }
 
   suggest(request: FilterSuggestionRequest): FilterSuggestion[] {
-    const merged = new Map<string, FilterSuggestion>();
-    for (const database of this.select(request.databaseIds)) {
-      for (const option of database.suggest({ ...request, limit: 50 })) {
-        const current = merged.get(option.key);
-        if (current) current.count += option.count;
-        else merged.set(option.key, { ...option });
-      }
-    }
-    return [...merged.values()]
-      .sort((left, right) => right.count - left.count || compareText(left.label, right.label))
-      .slice(0, Math.min(request.limit ?? 20, 50));
+    return mergeSuggestions(
+      this.select(request.databaseIds).flatMap((database) =>
+        database.suggest({ ...request, limit: 50 }),
+      ),
+      Math.min(request.limit ?? 20, 50),
+    );
   }
 
   suggestEntityFacets(request: EntityFacetRequest): EntityFacetOption[] {
-    const merged = new Map<string, EntityFacetOption>();
-    for (const database of this.select(request.databaseIds)) {
-      for (const option of database.suggestEntityFacets({ ...request, limit: 100 })) {
-        const current = merged.get(option.key);
-        if (current) current.count += option.count;
-        else merged.set(option.key, { ...option });
-      }
-    }
-    return [...merged.values()]
-      .sort((left, right) => right.count - left.count || compareText(left.label, right.label))
-      .slice(0, Math.min(request.limit ?? 50, 100));
+    return mergeSuggestions(
+      this.select(request.databaseIds).flatMap((database) =>
+        database.suggestEntityFacets({ ...request, limit: 100 }),
+      ),
+      Math.min(request.limit ?? 50, 100),
+    );
   }
 
   private databaseFor(id: string): PlayerDatabase {

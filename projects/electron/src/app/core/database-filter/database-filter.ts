@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, model } from '@angular/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 
@@ -14,8 +14,7 @@ const ALL_DATABASES = '__all__';
 })
 export class DatabaseFilter {
   readonly databases = input.required<DatabaseDescriptor[]>();
-  readonly selected = input.required<string[]>();
-  readonly selectedChange = output<string[]>();
+  readonly selected = model.required<string[]>();
   protected readonly allDatabases = ALL_DATABASES;
   protected readonly selectValue = computed(() =>
     this.selected().length ? this.selected() : [ALL_DATABASES],
@@ -32,9 +31,9 @@ export class DatabaseFilter {
   protected changeSelection(value: string[]): void {
     if (value.includes(ALL_DATABASES)) {
       const databaseIds = value.filter((id) => id !== ALL_DATABASES);
-      this.selectedChange.emit(this.selected().length ? [] : databaseIds);
+      this.selected.set(this.selected().length ? [] : databaseIds);
       return;
     }
-    this.selectedChange.emit(value.length ? value : []);
+    this.selected.set(value.length ? value : []);
   }
 }

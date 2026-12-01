@@ -115,45 +115,59 @@ describe('database registry', () => {
   const directories: string[] = [];
   afterEach(() => directories.splice(0).forEach((path) => rmSync(path, { recursive: true })));
 
-  const setup = (): { library: DatabaseLibrary; registry: DatabaseRegistry } => {
+  const setup = (
+    players: { builtIn?: TestPlayer[]; custom?: TestPlayer[] } = {},
+  ): { library: DatabaseLibrary; registry: DatabaseRegistry } => {
     const root = mkdtempSync(join(tmpdir(), 'qdb-registry-'));
     directories.push(root);
     const builtInPath = join(root, 'built-in.sqlite');
-    createDatabase(builtInPath, 'built-in', 'Built-in', 'built-in', [
-      {
-        id: 1,
-        name: 'Shared Player',
-        overall: 90,
-        birthDate: '1990-01-01',
-        height: 180,
-        weight: 80,
-        preferredFoot: '1',
-        contractValidUntil: 2026,
-      },
-      {
-        id: 2,
-        name: 'Built-in Player',
-        overall: 80,
-        birthDate: '2000-01-01',
-        height: 170,
-        weight: 70,
-        preferredFoot: '1',
-        contractValidUntil: 2025,
-      },
-    ]);
+    createDatabase(
+      builtInPath,
+      'built-in',
+      'Built-in',
+      'built-in',
+      players.builtIn ?? [
+        {
+          id: 1,
+          name: 'Shared Player',
+          overall: 90,
+          birthDate: '1990-01-01',
+          height: 180,
+          weight: 80,
+          preferredFoot: '1',
+          contractValidUntil: 2026,
+        },
+        {
+          id: 2,
+          name: 'Built-in Player',
+          overall: 80,
+          birthDate: '2000-01-01',
+          height: 170,
+          weight: 70,
+          preferredFoot: '1',
+          contractValidUntil: 2025,
+        },
+      ],
+    );
     const library = new DatabaseLibrary(builtInPath, root);
-    createDatabase(library.pathFor(CUSTOM_ID), CUSTOM_ID, 'Custom', 'custom', [
-      {
-        id: 1,
-        name: 'Modified Player',
-        overall: 95,
-        birthDate: '1985-01-01',
-        height: 190,
-        weight: 90,
-        preferredFoot: '2',
-        contractValidUntil: 2027,
-      },
-    ]);
+    createDatabase(
+      library.pathFor(CUSTOM_ID),
+      CUSTOM_ID,
+      'Custom',
+      'custom',
+      players.custom ?? [
+        {
+          id: 1,
+          name: 'Modified Player',
+          overall: 95,
+          birthDate: '1985-01-01',
+          height: 190,
+          weight: 90,
+          preferredFoot: '2',
+          contractValidUntil: 2027,
+        },
+      ],
+    );
     return { library, registry: new DatabaseRegistry(library) };
   };
 
@@ -256,6 +270,64 @@ describe('database registry', () => {
         .rows.map(({ name }) => name),
     ).toEqual(['Modified Player', 'Shared Player', 'Built-in Player']);
     registry.close();
+  });
+
+  it.each(['asc', 'desc'] as const)(
+    'sorts missing values and deterministic ties in %s order',
+    (direction) => {
+      const { registry } = setup({
+        builtIn: [
+          { id: 2, name: 'Same Player', overall: 80, height: null },
+          { id: 1, name: 'Same Player', overall: 80, height: 180 },
+        ],
+        custom: [{ id: 1, name: 'Same Player', overall: 80, height: 180 }],
+      });
+      try {
+        const rows = registry.searchPlayers({
+          ...defaultSearchRequest(),
+          sort: 'height',
+          direction,
+        }).rows;
+        expect(
+          rows.map(({ databaseId, playerId, height }) => [databaseId, playerId, height]),
+        ).toEqual(
+          direction === 'asc'
+            ? [
+                ['built-in', 2, null],
+                [CUSTOM_ID, 1, 180],
+                ['built-in', 1, 180],
+              ]
+            : [
+                [CUSTOM_ID, 1, 180],
+                ['built-in', 1, 180],
+                ['built-in', 2, null],
+              ],
+        );
+      } finally {
+        registry.close();
+      }
+    },
+  );
+
+  it('merges case-insensitive names with consistent case-sensitive tie breaking', () => {
+    const { registry } = setup({
+      builtIn: [
+        { id: 1, name: 'alice', overall: 80 },
+        { id: 2, name: 'Bob', overall: 80 },
+      ],
+      custom: [{ id: 1, name: 'Alice', overall: 80 }],
+    });
+    try {
+      const request = { ...defaultSearchRequest(), sort: 'name' as const };
+      expect(
+        registry.searchPlayers({ ...request, direction: 'asc' }).rows.map(({ name }) => name),
+      ).toEqual(['Alice', 'alice', 'Bob']);
+      expect(
+        registry.searchPlayers({ ...request, direction: 'desc' }).rows.map(({ name }) => name),
+      ).toEqual(['Bob', 'Alice', 'alice']);
+    } finally {
+      registry.close();
+    }
   });
 
   it('aggregates suggestions across the selected databases', () => {

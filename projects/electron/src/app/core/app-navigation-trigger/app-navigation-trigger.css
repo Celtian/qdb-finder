@@ -3,7 +3,7 @@
   flex: 0 0 auto;
 }
 
-:host.visible {
+:host(.visible) {
   display: inline-flex;
 }
 

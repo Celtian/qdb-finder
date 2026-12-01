@@ -148,12 +148,6 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ['**/electron/importer.ts'],
-    rules: {
-      'max-lines': ['error', { max: 2200, skipBlankLines: false, skipComments: false }],
-    },
-  },
-  {
     files: ['**/*.ts', '**/*.html'],
     plugins: {
       tailwindcss,

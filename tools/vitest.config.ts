@@ -9,7 +9,11 @@ export default defineConfig({
       provider: 'v8',
       reportsDirectory: 'coverage/tools',
       reporter: ['text', 'html', 'cobertura'],
-      include: ['tools/database/importer.ts', 'projects/electron/electron/database.ts'],
+      include: [
+        'projects/electron/electron/importer*.ts',
+        'projects/electron/electron/database.ts',
+        'projects/electron/electron/database-registry.ts',
+      ],
       thresholds: {
         statements: 80,
         branches: 80,
